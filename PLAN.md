@@ -1,3 +1,6 @@
+> **⚠️ 歷史規劃文件**:本檔為 2026-05 的初始規劃,之後未逐段更新(例如 Redis 快取、`test/` 目錄、部分 schema 與 checklist 均與實作不同)。
+> 現況以 [README.md](./README.md)、[PROGRESS.md](./PROGRESS.md) 與 [docs/integration-guide.md](./docs/integration-guide.md) 為準。
+
 # Superset GraphQL Façade — 規劃文件
 
 ## Context

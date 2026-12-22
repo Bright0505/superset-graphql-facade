@@ -8,7 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- per-scope 資料認證架構（方案 A — 範圍帳號）：以 `DATA_AUTH_MODE=per-scope` 啟用；chart data 查詢走範圍帳號 JWT，Superset RBAC + RLS 在 SQL 層執法；預設 `service-account` 完全不影響既有行為。
+- `Chart.wrappedCharts`：依 Superset chart tag `wraps:<chartId>` 巢狀回傳被包覆的圖表；`Dashboard.charts(tab:)` 會排除同一 tab 內被包覆的圖表。
+- `Dashboard.filters` / `DashboardFilter`：暴露 dashboard native filter 設定（欄位、型別、預設值、是否多選），`values(limit:)` lazy 查詢可選值（5 分鐘快取）。
+- `Dashboard.tabs` 與 `Dashboard.charts(tab:)`：依 position_json 取頁籤與頁籤內圖表。
+- `Chart.data(filters:)`：篩選條件注入 query_context 的 `queries[0].filters`（與原條件 AND），不同 filters 各自快取。
+- `docs/integration-guide.md`：串接指南（認證、查詢範例、快取、錯誤處理）。
+- Phase 3: `chartIntrospection` query（AI Agent 可讀的 description / parameters / exampleQuery）、per API key sliding-window rate limit（`RATE_LIMIT_RPM`，超限 HTTP 429）、`GET /schema` SDL endpoint。
+- per-scope 資料認證架構（方案 A — 範圍帳號）：以 `DATA_AUTH_MODE=per-scope` 啟用；chart data 與篩選器可選值查詢走範圍帳號 JWT，Superset RBAC + RLS 在 SQL 層執法；metadata 仍用服務帳號；預設 `service-account` 完全不影響既有行為。⚠️ `X-User-Token` 缺失或驗證失敗時會退回服務帳號查詢（見串接指南）。
 - `src/auth/userToken.ts`：解析 `X-User-Token` header 的使用者 IdP token，使用 `jose` 驗簽（設 `USER_JWT_JWKS_URI`）或開發模式僅 decode。
 - `ScopeTokenStore`（`src/superset/client.ts`）：per-scope Superset session，各範圍帳號各自獨立 JWT + 自動續期，憑證來自 `SCOPE_CREDENTIALS` env。
 - `AppContext.scope`：GraphQL context 加入使用者 scope，傳遞至 chart data resolver。
