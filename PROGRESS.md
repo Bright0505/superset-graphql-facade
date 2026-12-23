@@ -3,8 +3,8 @@
 > **使用方式**
 > - 每完成一個 `[ ]` 項目,改為 `[x]` 並立刻 `git commit`(commit message 範例:`chore: mark Phase 0.1 step 'create package.json' as done`)
 > - 中斷後恢復:`cat PROGRESS.md` 即可看到目前進度
-> - 完整規劃見 [PLAN.md](./PLAN.md)
-> - 目標 git remote: `git@github.com:Bright0505/superset-graphql-facade.git`(remote 名:`facade`)
+> - 早期規劃見 [PLAN.md](./PLAN.md)(歷史文件,現況以本檔與 README 為準)
+> - Repository:`git@github.com:Bright0505/superset-graphql-facade.git`(獨立 repo,可用 git submodule 掛進部署專案)
 
 ---
 
@@ -37,7 +37,7 @@
 - [x] 設定 git remote `facade` → `git@github.com:Bright0505/superset-graphql-facade.git`
 - [x] 首次推送到 GitHub ✅
   - 採用快速方式:建臨時 clean repo 推送當前狀態(18230 commit 的 monorepo 用 subtree split 太慢)
-  - GitHub 有自己的 commit history,monorepo 後續用 `git subtree split` 增量同步
+  - GitHub 有自己的 commit history;之後改為獨立 repo + git submodule 的方式維護,不再用 subtree 同步
   - GitHub repo: https://github.com/Bright0505/superset-graphql-facade
 
 ---
@@ -57,12 +57,16 @@
 - [x] 建立 `src/resolvers/dashboard.ts`（`dashboards` + `dashboard(id)` + `Dashboard.charts`）
 - [x] 建立 `src/resolvers/chart.ts`（`chart(id)` + `Chart.columns` + `Chart.data` stub for Phase 2）
 - [x] 建立 `src/resolvers/index.ts`（組合所有 resolvers + scalars）
-- [x] **[容器中驗證]** `docker compose run facade npm run lint` — ESLint 9 flat config + typescript-eslint ✅
-- [x] **[容器中驗證]** `docker compose run facade npm run typecheck` — TypeScript strict check ✅
+- [x] **[容器中驗證]** `npm run lint` — ESLint 9 flat config + typescript-eslint ✅
+- [x] **[容器中驗證]** `npm run typecheck` — TypeScript strict check ✅
+  - 註:`facade` service 是 runtime image(只有 `dist/`、`npm ci --omit=dev`),無法跑 lint / typecheck / test;
+    需在含原始碼與 devDependencies 的容器內執行。Dockerfile 的 `builder` 階段未 COPY `jest.config.ts`,
+    compose 的 `test` profile 跑 `npm test` 可能因此失敗(未實測)
 - [x] **[容器中驗證]** 啟動 server (`docker compose up`)，打 `/health` 確認回 `{"status":"ok"}` ✅
 - [x] **[容器中驗證]** 打 GraphQL query 查 dashboard 列表，對拍 REST `/api/v1/dashboard/` 結果一致 ✅
-- [ ] 單元測試:Superset client mock + resolver（後續補）
-- [ ] 更新 README.md 加入 query 範例（後續補）
+- [x] 單元測試:resolver / auth / scalar / config（`src/**/*.test.ts`）
+- [ ] 單元測試:Superset client mock（後續補）
+- [x] 更新 README.md 加入 query 範例
 
 ---
 
@@ -72,7 +76,7 @@
 - [x] 建立 `src/superset/polling.ts` — chart data fetch：first POST → if pending → poll 5s/次最多 90s
 - [x] 更新 `src/resolvers/chart.ts` — `Chart.data` 接真實 `fetchChartData()`（取代 NOT_IMPLEMENTED stub）
 - [x] 建立 `src/cache/index.ts` — in-memory TTL cache（chart:*:qc 5min、chart:*:data 1min dedup）
-- [x] Cache key: `chart:{id}:qc` 5 min（query_context），`chart:{id}:data:{force}` 1 min dedup
+- [x] Cache key: `chart:{id}:qc` 5 min（query_context），`chart:{id}:data:{force}:{scope}:{filtersHash}` 1 min dedup（scope / filters 於後續階段加入）
 - [x] Error handling:SUPERSET_ERROR(httpStatus)、CHART_NO_QUERY_CONTEXT、TIMEOUT 等 GraphQL extension code
 - [x] 結構化 logging:elapsed ms、cache hit/miss、polling 輪次 via pino debug/info
 - [x] **[容器中驗證]** `docker compose up`，打 `chart.data` query 對拍 api-readonly-usage.md 結果 ✅（chart 712，rowCount=20136 完全一致）
@@ -107,9 +111,20 @@
 - [x] 新增單元測試：`chart.test.ts`（`parseWrappedChartIds`）、`dashboard.test.ts`
   (`collectWrappedChartIds`)
 - [x] `docs/integration-guide.md` 新增第 7 節說明 `wrappedCharts` 與 tag 慣例
-- [ ] **[容器中驗證]** `docker compose run facade npm run lint` / `typecheck` / `test`
+- [ ] **[容器中驗證]** `npm run lint` / `typecheck` / `test`（需在 builder 階段容器內執行，見 Phase 1 註）
 - [ ] **[容器中驗證]** 用 dashboard 139 / tab `TAB-1Tf8zPbtU2GcDZ_Phq2yA` 實測：對 chart `38825306`
   加 `wraps:38825328` tag，確認頂層 `charts` 不再含 `38825328`，且 `38825306.wrappedCharts` 正確回傳
+
+---
+
+## 其他已完成功能（補記）
+
+- [x] Dashboard Tabs 與 Chart Data 篩選：`Dashboard.tabs`、`charts(tab:)`、`data(filters:)`（0db4e9e）
+- [x] 串接指南 `docs/integration-guide.md`（4e2f26b）
+- [x] per-scope 資料認證（方案 A — 範圍帳號）：`DATA_AUTH_MODE`、`X-User-Token`、`SCOPE_CREDENTIALS`（c5661b8、7fa138d）
+  - 待決：token 缺失或驗證失敗時目前退回服務帳號（fail-open），是否改為拒絕請求尚未決定
+- [x] `Dashboard.filters` / `DashboardFilter.values`（51f9b2c）
+- [x] `JSON` scalar 支援非字串 literal（6ce1d15）
 
 ---
 
@@ -135,4 +150,5 @@
 | 2026-05-20 | Phase 1 完成(GraphQL Yoga server 骨架) | eaf6d4e006 |
 | 2026-05-20 | Phase 2 完成(CSRF + polling + cache) | 3dbfc44e46 |
 | 2026-05-20 | Phase 1 & 2 容器驗證完成；修正 lint 問題、Dashboard.charts field mapping | 89b7853 |
-| 2026-05-20 | Phase 3 完成：chartIntrospection query、rate limiting、/schema endpoint | (本次) |
+| 2026-05-20 | Phase 3 完成：chartIntrospection query、rate limiting、/schema endpoint | 9814d83 |
+| 2026-12-22 | 同步實作現況：補記 tabs/filters、per-scope、Dashboard.filters；修正容器驗證說明與 cache key | (本次) |
