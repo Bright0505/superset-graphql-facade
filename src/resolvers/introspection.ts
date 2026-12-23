@@ -11,7 +11,7 @@
 import { supersetClient } from '../superset/client.js';
 import { logger } from '../logger.js';
 import { cache } from '../cache/index.js';
-import type { SupersetDatasetColumn, SupersetDatasetMetric, SupersetDatasetDetail } from '../superset/types.js';
+import type { SupersetDatasetDetail } from '../superset/types.js';
 
 const INTROSPECTION_CACHE_TTL_S = 300; // 5 分鐘
 

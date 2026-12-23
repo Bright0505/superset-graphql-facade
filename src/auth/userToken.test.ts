@@ -37,17 +37,14 @@ jest.mock('../logger.js', () => ({
 
 // ─── Mock: jose ───────────────────────────────────────────────────────────
 
-const mockDecodeJwt = jest.fn();
-const mockJwtVerify = jest.fn();
-const mockCreateRemoteJWKSet = jest.fn();
+const mockDecodeJwt = jest.fn<unknown, unknown[]>();
+const mockJwtVerify = jest.fn<Promise<unknown>, unknown[]>();
+const mockCreateRemoteJWKSet = jest.fn<unknown, unknown[]>();
 
 jest.mock('jose', () => ({
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  decodeJwt: (...args: any[]) => mockDecodeJwt(...args),
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  jwtVerify: (...args: any[]) => mockJwtVerify(...args),
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  createRemoteJWKSet: (...args: any[]) => mockCreateRemoteJWKSet(...args),
+  decodeJwt: (...args: unknown[]) => mockDecodeJwt(...args),
+  jwtVerify: (...args: unknown[]) => mockJwtVerify(...args),
+  createRemoteJWKSet: (...args: unknown[]) => mockCreateRemoteJWKSet(...args),
 }));
 
 // ─── 重置模組間共享的 remoteJwks singleton ─────────────────────────────────
