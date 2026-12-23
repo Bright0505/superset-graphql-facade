@@ -109,7 +109,7 @@ export async function fetchChartData(
 
   // In-memory dedup cache：key 含 scopeKey（防跨範圍 cache 洩漏）
   const filtersHash = JSON.stringify(filters ?? []);
-  const scopePart = isPerScope ? scopeKey! : 'svc';
+  const scopePart = isPerScope ? scopeKey : 'svc';
   const dedupKey = `chart:${chartId}:data:${String(force)}:${scopePart}:${filtersHash}`;
   if (!force) {
     const hit = cache.get(dedupKey);
@@ -123,7 +123,7 @@ export async function fetchChartData(
 
   // per-scope 模式：用範圍帳號 JWT；否則維持服務帳號（既有行為不變）
   const jwt = isPerScope
-    ? await scopeTokenStore.getJwt(scopeKey!)
+    ? await scopeTokenStore.getJwt(scopeKey)
     : await supersetClient.getJwt();
 
   // 每個請求獨立取 CSRF session，避免 async channel 共用
