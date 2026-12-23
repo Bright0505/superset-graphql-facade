@@ -68,16 +68,16 @@ export async function resolveUserScope(request: Request): Promise<UserScope | nu
       if (config.USER_JWT_ISSUER) verifyOpts.issuer = config.USER_JWT_ISSUER;
       if (config.USER_JWT_AUDIENCE) verifyOpts.audience = config.USER_JWT_AUDIENCE;
       const { payload: p } = await jwtVerify(token, jwks, verifyOpts);
-      payload = p as Record<string, unknown>;
+      payload = p;
     } else {
       // 開發用：僅 decode，不驗簽
       logger.warn('USER_JWT_JWKS_URI 未設定，跳過 JWT 簽章驗證（僅適用開發環境）');
-      payload = decodeJwt(token) as Record<string, unknown>;
+      payload = decodeJwt(token);
     }
 
     const sub = typeof payload.sub === 'string' ? payload.sub : '';
     const scopeKey = typeof payload[scopeClaim] === 'string'
-      ? (payload[scopeClaim] as string)
+      ? payload[scopeClaim]
       : null;
 
     if (!scopeKey) {
